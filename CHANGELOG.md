@@ -1,4 +1,9 @@
 # Changelog
+## [0.6.0]
+### Added
+- Added the architecture test case `Phpro\MagentoConventions\Architecture\Test\ArchitectureTestCase` and its module scanner. It is opt-in: it adds no findings for projects that do not extend it
+- Added a `suggest` and a `conflict` entry for `phpat/phpat`, which only allows 0.12.x
+
 ## [0.4.2]
 ### Added
 - Added `treatPhpDocTypesAsCertain: false` to the PHPStan config

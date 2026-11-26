@@ -161,3 +161,41 @@ Make sure you create a `phpunit.xml` file in your project root.
 | **securitychecker_composeraudit.run_always**  | true     |                                              |
 | **securitychecker_composeraudit.working_dir** | null     |                                              |
 | **securitychecker_composeraudit.abandoned**   | ignore   | Ignore abandoned packages, Magento uses some |
+
+## Architecture checks
+
+The package ships an abstract PHPUnit test case that scans the modules of a project for architecture violations. It does nothing until a project extends it, because PHPUnit only collects the directories named in the project's `phpunit.xml`.
+
+The scanner reports these findings, each as a key such as `legacy-setup:app/code/Acme/A/Setup/InstallData.php`:
+
+- `missing-sequence`: a module uses another module's classes without listing it in its `module.xml` sequence
+- `legacy-setup`: an `InstallSchema`, `UpgradeSchema`, `InstallData` or `UpgradeData` class instead of a setup patch
+- `sql-in-plugin-observer`: database access inside a plugin or an observer
+- `around-reason`: an around plugin method whose docblock has no `@around-reason` tag with a reason
+- `core-preference`: a DI preference that rewrites a concrete `Magento\` class instead of an interface
+- `cycle`: a dependency cycle between modules
+
+Add a thin test class to a module that PHPUnit collects:
+
+```php
+final class ArchitectureTest extends \Phpro\MagentoConventions\Architecture\Test\ArchitectureTestCase
+{
+    protected function configFile(): string
+    {
+        return __DIR__ . '/architecture-config.php';
+    }
+}
+```
+
+Next to it, `architecture-config.php` returns the settings:
+
+```php
+return [
+    'vendors' => ['Acme'],
+    'allowlist' => [],
+];
+```
+
+`vendors` lists the vendor prefixes to scan. `allowlist` holds the keys of violations that existed when you installed the check, and the test fails on any new violation and on any entry that no longer occurs, so the list can only shrink. `root` is optional: set it to the project root when the root `composer.json` has `"type": "magento2-module"`, otherwise the test cannot find the root.
+
+While the package is on 0.x, a caret constraint such as `^0.6` pins the minor version. A minor bump can add findings, so bump the constraint on purpose and update the allowlist in the same pull request.
