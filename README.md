@@ -175,27 +175,30 @@ The scanner reports these findings, each as a key such as `legacy-setup:app/code
 - `core-preference`: a DI preference that rewrites a concrete `Magento\` class instead of an interface
 - `cycle`: a dependency cycle between modules
 
-Add a thin test class to a module that PHPUnit collects:
+### Installing the architecture checks
 
-```php
-final class ArchitectureTest extends \Phpro\MagentoConventions\Architecture\Test\ArchitectureTestCase
-{
-    protected function configFile(): string
-    {
-        return __DIR__ . '/architecture-config.php';
-    }
-}
-```
+1. Require the package: `composer require --dev phpro/magento-conventions`. Allow the two Composer plugins it needs in the root `composer.json`: `phpro/grumphp-shim` and `dealerdirect/phpcodesniffer-composer-installer`. The package's own `allow-plugins` does not apply to the project.
+2. Create the folder `{code root}/{Vendor}/Architecture/Test/Unit/` in a vendor whose `Test/` directories your `phpunit.xml` already collects. It has no `registration.php`, so Magento never loads it as a module.
+3. Copy the two templates from `vendor/phpro/magento-conventions/resources/architecture/` into that folder, without the `.dist` suffix: `ArchitectureTest.php.dist` becomes `ArchitectureTest.php` and `architecture-config.php.dist` becomes `architecture-config.php`. Replace `{{VENDOR}}` with the vendor namespace and `{{VENDORS}}` with the quoted vendor prefixes to scan, for example `'Acme', 'Other'`. Never list `Magento`.
+4. Run only that test: `vendor/bin/phpunit --no-coverage {path}/ArchitectureTest.php`. The flag keeps a project whose `phpunit.xml` writes coverage reports from generating them for this one test. The failure message lists today's violations as `'key',` lines. Paste them into `allowlist`, run it again and expect green.
+5. Prove the test bites: add a throwaway violation such as a `Setup/InstallData.php` in one of your modules, confirm the test fails, then remove it.
 
-Next to it, `architecture-config.php` returns the settings:
+`vendors` lists the vendor prefixes to scan. `allowlist` holds the violations that existed at install time. The test fails on any new violation and on any entry that no longer occurs, so the list can only shrink. `root` is optional: set it to the project root when the root `composer.json` has `"type": "magento2-module"`, otherwise the test cannot find the root.
 
-```php
-return [
-    'vendors' => ['Acme'],
-    'allowlist' => [],
-];
-```
+### Upgrading
 
-`vendors` lists the vendor prefixes to scan. `allowlist` holds the keys of violations that existed when you installed the check, and the test fails on any new violation and on any entry that no longer occurs, so the list can only shrink. `root` is optional: set it to the project root when the root `composer.json` has `"type": "magento2-module"`, otherwise the test cannot find the root.
+While the package is on 0.x, a caret constraint such as `^0.6` pins the minor version. A minor bump can add findings, so bump the constraint on purpose and update the allowlist in the same pull request. Read the CHANGELOG entries of every release between your version and the new one.
 
-While the package is on 0.x, a caret constraint such as `^0.6` pins the minor version. A minor bump can add findings, so bump the constraint on purpose and update the allowlist in the same pull request.
+For any version:
+
+- The `imports` line in the project's `grumphp.yml` must point at `vendor/phpro/magento-conventions/grumphp-convention.yml`. Until it does, the Composer hook prints "GrumPHP can not sniff your commits".
+- Read the resolve output before you accept the update. The package allows `phpunit/phpunit` `^9 || ^10 || ^11` and `phpstan/phpstan` `^1.12 || ^2.0`, so an update can move a project from PHPUnit 9 to 11 and from PHPStan 1 to 2. Pin the version you want with a direct `require-dev` entry.
+- Run every grumphp task your pipeline names before and after the update and compare the output. Check that each of them exists in `grumphp-convention.yml`: the package has no `phpmd` task.
+
+From 0.5.0:
+
+- The grumphp parameters `phpstan.level`, `phpstan.ignore_patterns`, `phpcs.exclude`, `phpcs.ignore_patterns`, `phpcs.whitelist_patterns`, `phpcsfixer.allow_risky`, `phpcsfixer.rules` and `phpcsfixer.using_cache` are no longer read. Move the ones your `grumphp.yml` sets into a project `phpstan.neon` that includes `vendor/phpro/magento-conventions/configs/phpstan.neon` and into a phpcs ruleset. Without that, a project on level 1 moves to the default level 9 and loses its phpcs ignores. This was not run on a project yet.
+
+From 0.6.0:
+
+- Add the architecture test as described above and record the allowlist.

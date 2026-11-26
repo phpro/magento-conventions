@@ -1,0 +1,14 @@
+<?php
+declare(strict_types=1);
+
+namespace {{VENDOR}}\Architecture\Test\Unit;
+
+use Phpro\MagentoConventions\Architecture\Test\ArchitectureTestCase;
+
+final class ArchitectureTest extends ArchitectureTestCase
+{
+    protected function configFile(): string
+    {
+        return __DIR__ . '/architecture-config.php';
+    }
+}
