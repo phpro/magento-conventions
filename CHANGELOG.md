@@ -2,7 +2,8 @@
 ## [0.6.0]
 ### Added
 - Added the architecture test case `Phpro\MagentoConventions\Architecture\Test\ArchitectureTestCase` and its module scanner. It is opt-in: it adds no findings for projects that do not extend it
-- Added a `suggest` and a `conflict` entry for `phpat/phpat`, which only allows 0.12.x
+- Added `configs/architecture.neon` and `configs/architecture-phpat.neon`, opt-in PHPStan configs that register nothing yet and are not included by any shipped config
+- Added a `suggest` and a `conflict` entry for `phpat/phpat`, which only allows 0.12.5 up to 0.13
 
 ## [0.4.2]
 ### Added

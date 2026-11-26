@@ -175,6 +175,10 @@ The scanner reports these findings, each as a key such as `legacy-setup:app/code
 - `core-preference`: a DI preference that rewrites a concrete `Magento\` class instead of an interface
 - `cycle`: a dependency cycle between modules
 
+### PHPStan configs for architecture rules
+
+`configs/architecture.neon` and `configs/architecture-phpat.neon` exist for rules that run in PHPStan. They register nothing yet, so including them changes no result, and neither file is included by `configs/phpstan.neon` or by `grumphp-convention.yml`. A project that writes PHPStan architecture rules includes them from its own `phpstan.neon`. phpat tests also need `phpat/phpat` (`suggest`, 0.12.5 up to 0.13) and PHPStan 2.1 or newer, which `composer.json` cannot enforce because the package still allows PHPStan 1.12. Include `vendor/phpat/phpat/extension.neon` yourself only when `phpstan/extension-installer` is not installed. With the installer present, PHPStan reports the file as included twice and exits with an error.
+
 ### Installing the architecture checks
 
 1. Require the package: `composer require --dev phpro/magento-conventions`. Allow the two Composer plugins it needs in the root `composer.json`: `phpro/grumphp-shim` and `dealerdirect/phpcodesniffer-composer-installer`. The package's own `allow-plugins` does not apply to the project.
