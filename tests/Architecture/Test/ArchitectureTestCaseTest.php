@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Phpro\MagentoConventions\Tests\Architecture\Test;
 
 use Phpro\MagentoConventions\Architecture\Test\ArchitectureTestCase;
+use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\TestCase;
 
@@ -121,5 +122,38 @@ final class ArchitectureTestCaseTest extends TestCase
             'allowlist' => ['legacy-setup:src/Acme/A/Setup/InstallData.php'],
         ]);
         $this->addToAssertionCount(1);
+    }
+
+    /** @param array<string, mixed> $config */
+    private function expectFailureWith(array $config, string $pattern): void
+    {
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessageMatches($pattern);
+        $this->runCase($this->dir . '/architecture-config.php', $config + ['root' => dirname(__DIR__) . '/fixtures/legacy-setup']);
+    }
+
+    public function testVendorThatMatchesNoModuleFails(): void
+    {
+        $this->expectFailureWith(['vendors' => ['Nope'], 'allowlist' => []], '/No modules found for the vendor Nope/');
+    }
+
+    public function testMissingVendorsFails(): void
+    {
+        $this->expectFailureWith(['allowlist' => []], '/"vendors" must list at least one vendor/');
+    }
+
+    public function testMagentoAsVendorFails(): void
+    {
+        $this->expectFailureWith(['vendors' => ['Acme', 'Magento'], 'allowlist' => []], '/must not contain Magento/');
+    }
+
+    public function testMissingAllowlistFails(): void
+    {
+        $this->expectFailureWith(['vendors' => ['Acme']], '/"allowlist" must be a list/');
+    }
+
+    public function testOneMistypedVendorAmongMatchingOnesFails(): void
+    {
+        $this->expectFailureWith(['vendors' => ['Acme', 'Typo'], 'allowlist' => []], '/No modules found for the vendor Typo/');
     }
 }

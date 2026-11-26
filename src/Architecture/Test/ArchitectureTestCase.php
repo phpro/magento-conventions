@@ -20,7 +20,20 @@ abstract class ArchitectureTestCase extends TestCase
         /** @var array{vendors: list<string>, allowlist: list<string>, root?: string} $config */
         $config = require $this->configFile();
 
-        $found = (new ModuleScanner($config['root'] ?? $this->projectRoot(), $config['vendors']))->scan();
+        $vendors = $config['vendors'] ?? [];
+        self::assertTrue(is_array($vendors) && $vendors !== [], '"vendors" must list at least one vendor in ' . $this->configFile());
+        self::assertNotContains('Magento', $vendors, '"vendors" must not contain Magento, the checks are for project code.');
+        self::assertTrue(is_array($config['allowlist'] ?? null), '"allowlist" must be a list in ' . $this->configFile());
+
+        $scanner = new ModuleScanner($config['root'] ?? $this->projectRoot(), $vendors);
+        foreach ($vendors as $vendor) {
+            self::assertGreaterThan(
+                0,
+                $scanner->moduleCountFor((string) $vendor),
+                'No modules found for the vendor ' . $vendor . '. Check "vendors" and the autoload section of the project composer.json.'
+            );
+        }
+        $found = $scanner->scan();
 
         $new = array_values(array_diff($found, $config['allowlist']));
         $stale = array_values(array_diff($config['allowlist'], $found));

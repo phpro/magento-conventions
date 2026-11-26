@@ -5,6 +5,8 @@ namespace Phpro\MagentoConventions\Architecture\Scanner;
 
 /**
  * Finds the directories that hold a vendor's modules from the autoload section of the project's composer.json.
+ *
+ * @internal
  */
 final class CodeRoots
 {

@@ -111,4 +111,18 @@ final class ModuleScannerTest extends TestCase
     {
         self::assertSame([], $this->scan('layout-src-preference'));
     }
+
+    public function testMalformedModuleXmlThrowsInsteadOfDroppingTheModule(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessageMatches('/Cannot parse .*module\.xml: .+ on line \d+/');
+        $this->scan('bad-module-xml');
+    }
+
+    public function testMalformedDiXmlThrowsInsteadOfSkippingItsPreferences(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessageMatches('/Cannot parse .*di\.xml: .+ on line \d+/');
+        $this->scan('bad-di-xml');
+    }
 }

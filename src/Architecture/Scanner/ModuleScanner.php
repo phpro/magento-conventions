@@ -6,6 +6,8 @@ namespace Phpro\MagentoConventions\Architecture\Scanner;
 /**
  * Scans project modules for the [arch] rules in magento-php and magento-di. The code roots come from the
  * autoload section of the composer.json in the project root.
+ *
+ * @internal Use ArchitectureTestCase, only its config keys are public API.
  */
 final class ModuleScanner
 {
@@ -95,8 +97,8 @@ final class ModuleScanner
         if ($short === 'Architecture' || isset($this->modules[$key])) {
             return;
         }
-        $xml = @simplexml_load_file($moduleXml);
-        if ($xml === false || !isset($xml->module['name'])) {
+        $xml = $this->loadXml($moduleXml);
+        if (!isset($xml->module['name'])) {
             return;
         }
         $sequence = [];
@@ -206,13 +208,37 @@ final class ModuleScanner
         return $missing;
     }
 
+    /** A file that does not parse must stop the scan: skipping it would hide every finding it holds. */
+    private function loadXml(string $file): \SimpleXMLElement
+    {
+        $previous = libxml_use_internal_errors(true);
+        $xml = simplexml_load_file($file);
+        $error = libxml_get_last_error();
+        if ($previous === false) {
+            libxml_clear_errors();
+        }
+        libxml_use_internal_errors($previous);
+        if ($xml === false) {
+            throw new \RuntimeException(sprintf(
+                'Cannot parse %s: %s on line %d',
+                $file,
+                $error === false ? 'unknown error' : trim($error->message),
+                $error === false ? 0 : $error->line
+            ));
+        }
+
+        return $xml;
+    }
+
+    public function moduleCountFor(string $vendor): int
+    {
+        return count(array_filter(array_keys($this->modules), static fn (string $key): bool => str_starts_with($key, $vendor . '\\')));
+    }
+
     /** @return list<string> the "for" class of each concrete core preference */
     private function corePreferences(string $diFile): array
     {
-        $xml = @simplexml_load_file($diFile);
-        if ($xml === false) {
-            return [];
-        }
+        $xml = $this->loadXml($diFile);
         $found = [];
         foreach ($xml->xpath('//preference') ?: [] as $preference) {
             $for = ltrim((string) $preference['for'], '\\');
