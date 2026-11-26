@@ -197,7 +197,7 @@ For any version:
 
 From 0.5.0:
 
-- The grumphp parameters `phpstan.level`, `phpstan.ignore_patterns`, `phpcs.exclude`, `phpcs.ignore_patterns`, `phpcs.whitelist_patterns`, `phpcsfixer.allow_risky`, `phpcsfixer.rules` and `phpcsfixer.using_cache` are no longer read. Move the ones your `grumphp.yml` sets into a project `phpstan.neon` that includes `vendor/phpro/magento-conventions/configs/phpstan.neon` and into a phpcs ruleset. Without that, a project on level 1 moves to the default level 9 and loses its phpcs ignores. This was not run on a project yet.
+- The grumphp parameters `phpstan.level`, `phpstan.ignore_patterns`, `phpcs.exclude`, `phpcs.ignore_patterns`, `phpcs.whitelist_patterns`, `phpcsfixer.allow_risky`, `phpcsfixer.rules` and `phpcsfixer.using_cache` are no longer read. Move the ones your `grumphp.yml` sets into a project `phpstan.neon` that includes `vendor/phpro/magento-conventions/configs/phpstan.neon` and into a phpcs ruleset. Also set `phpstan.configuration: phpstan.neon` in `grumphp.yml`, and remove a `phpcs.standard` that names a plain standard such as `[ Magento2 ]`: that parameter is still read, so it bypasses the package's ruleset. Without the migration, a project on level 1 moves to the default level 9 and its phpcs run changes. On the veritas webshop an unmigrated bump to 0.6.0 made the grumphp phpstan task fail with at least 1000 errors and the phpcs task report problems in 790 files, and after the migration both tasks passed with the same output as before.
 
 From 0.6.0:
 
