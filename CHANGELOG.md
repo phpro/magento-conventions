@@ -1,5 +1,5 @@
 # Changelog
-## [0.6.0]
+## [0.4.3]
 ### Added
 - Added the architecture test case `Phpro\MagentoConventions\Architecture\Test\ArchitectureTestCase` and its module scanner. It is opt-in: it adds no findings for projects that do not extend it
 - The package now requires `ext-json`, `ext-simplexml` and `ext-tokenizer`, maps `Phpro\MagentoConventions\` to `src/`, and keeps `tests/` and `phpunit.xml.dist` out of the dist archive

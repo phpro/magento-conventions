@@ -191,7 +191,7 @@ The scanner reports these findings, each as a key such as `legacy-setup:app/code
 
 ### Upgrading
 
-While the package is on 0.x, a caret constraint such as `^0.6` pins the minor version. A minor bump can add findings, so bump the constraint on purpose and update the allowlist in the same pull request. Read the CHANGELOG entries of every release between your version and the new one.
+While the package is on 0.x, a caret constraint such as `^0.4` pins the minor version. A minor bump can add findings, so bump the constraint on purpose and update the allowlist in the same pull request. Read the CHANGELOG entries of every release between your version and the new one.
 
 For any version:
 
@@ -199,10 +199,10 @@ For any version:
 - Read the resolve output before you accept the update. The package allows `phpunit/phpunit` `^9 || ^10 || ^11` and `phpstan/phpstan` `^1.12 || ^2.0`, so an update can move a project from PHPUnit 9 to 11 and from PHPStan 1 to 2. Pin the version you want with a direct `require-dev` entry.
 - Run every grumphp task your pipeline names before and after the update and compare the output. Check that each of them exists in `grumphp-convention.yml`: the package has no `phpmd` task.
 
-From 0.5.0:
+From 0.4.2:
 
-- The grumphp parameters `phpstan.level`, `phpstan.ignore_patterns`, `phpcs.exclude`, `phpcs.ignore_patterns`, `phpcs.whitelist_patterns`, `phpcsfixer.allow_risky`, `phpcsfixer.rules` and `phpcsfixer.using_cache` are no longer read. Move the ones your `grumphp.yml` sets into a project `phpstan.neon` that includes `vendor/phpro/magento-conventions/configs/phpstan.neon` and into a phpcs ruleset. Also set `phpstan.configuration: phpstan.neon` in `grumphp.yml`, and remove a `phpcs.standard` that names a plain standard such as `[ Magento2 ]`: that parameter is still read, so it bypasses the package's ruleset. Without the migration, a project on level 1 moves to the default level 9 and its phpcs run changes. On a real webshop, an unmigrated bump to 0.6.0 made the grumphp `phpstan` task fail with at least 1000 errors and the `phpcs` task report problems in hundreds of files, and after the migration both tasks passed with the same output as before.
+- The grumphp parameters `phpstan.level`, `phpstan.ignore_patterns`, `phpcs.exclude`, `phpcs.ignore_patterns`, `phpcs.whitelist_patterns`, `phpcsfixer.allow_risky`, `phpcsfixer.rules` and `phpcsfixer.using_cache` are no longer read. Move the ones your `grumphp.yml` sets into a project `phpstan.neon` that includes `vendor/phpro/magento-conventions/configs/phpstan.neon` and into a phpcs ruleset. Also set `phpstan.configuration: phpstan.neon` in `grumphp.yml`, and remove a `phpcs.standard` that names a plain standard such as `[ Magento2 ]`: that parameter is still read, so it bypasses the package's ruleset. Without the migration, a project on level 1 moves to the default level 9 and its phpcs run changes. On a real webshop, an unmigrated bump to 0.4.2 made the grumphp `phpstan` task fail with at least 1000 errors and the `phpcs` task report problems in hundreds of files, and after the migration both tasks passed with the same output as before.
 
-From 0.6.0:
+From 0.4.3:
 
 - Add the architecture test as described above and record the allowlist.
