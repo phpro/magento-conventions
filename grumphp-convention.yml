@@ -3,51 +3,28 @@ parameters:
     root_conventions_dir: vendor/phpro/magento-conventions/configs/
     phpstan_file: phpstan.neon
     phpcs_file: .php-cs-fixer.php
+    phpcs_ruleset_file: phpcs.xml
 
     # PHPSTAN
     phpstan.autoload_file: ~
     phpstan.configuration: '%root_conventions_dir%%phpstan_file%'
-    phpstan.level: 5
     phpstan.triggered_by: ['php']
     phpstan.memory_limit: "-1"
     phpstan.use_grumphp_paths: true
-    phpstan.ignore_patterns:
-        - "/Test/"
-        - "/Setup/"
-        - "pub/"
 
     # PHPCSFIXER
-    phpcsfixer.allow_risky: ~
     phpcsfixer.cache_file: ~
     phpcsfixer.config: '%root_conventions_dir%%phpcs_file%'
-    phpcsfixer.rules: []
-    phpcsfixer.using_cache: ~
     phpcsfixer.config_contains_finder: true
     phpcsfixer.verbose: true
     phpcsfixer.diff: false
     phpcsfixer.triggered_by: ['php']
 
     # PHPCS
-    phpcs.standard: [Magento2, PSR2]
+    phpcs.standard: ['%root_conventions_dir%%phpcs_ruleset_file%']
     phpcs.severity: ~
     phpcs.warning_severity: ~
     phpcs.error_severity: ~
-    phpcs.whitelist_patterns:
-        - /^app\/code\/(.*)/
-    phpcs.ignore_patterns:
-        - "Test/Unit"
-        - "Setup/Patch/Data"
-        - "Setup/Upgrade"
-        - "Setup/Install"
-    phpcs.exclude:
-        - Magento2.Functions.StaticFunction
-        - Magento2.Exceptions.DirectThrow
-        - Magento2.Exceptions.ThrowCatch
-        - Magento2.Commenting.ClassAndInterfacePHPDocFormatting
-        - Magento2.Commenting.ClassPropertyPHPDocFormatting
-        - Magento2.Commenting.ConstantsPHPDocFormatting
-        - Magento2.Annotation.MethodAnnotationStructure
-        - Magento2.Annotation.MethodArguments
     phpcs.triggered_by: [php]
 
     # GIT
@@ -122,25 +99,20 @@ parameters:
 
     # CLOVER
     clover_coverage.clover_file: ./.clover.xml
-    clover_coverage.minimum_level: 0
+    clover_coverage.minimum_level: 20
     clover_coverage.target_level: 100
 
 grumphp:
     tasks:
         phpstan:
-            level: '%phpstan.level%'
             configuration: '%phpstan.configuration%'
             autoload_file: '%phpstan.autoload_file%'
             triggered_by: '%phpstan.triggered_by%'
             memory_limit: '%phpstan.memory_limit%'
             use_grumphp_paths: '%phpstan.use_grumphp_paths%'
-            ignore_patterns: '%phpstan.ignore_patterns%'
         phpcsfixer:
-            allow_risky: '%phpcsfixer.allow_risky%'
             cache_file: '%phpcsfixer.cache_file%'
             config: '%phpcsfixer.config%'
-            rules: '%phpcsfixer.rules%'
-            using_cache: '%phpcsfixer.using_cache%'
             config_contains_finder: '%phpcsfixer.config_contains_finder%'
             verbose: '%phpcsfixer.verbose%'
             diff: '%phpcsfixer.diff%'
@@ -150,9 +122,6 @@ grumphp:
             severity: '%phpcs.severity%'
             error_severity: '%phpcs.error_severity%'
             warning_severity: '%phpcs.warning_severity%'
-            whitelist_patterns: '%phpcs.whitelist_patterns%'
-            ignore_patterns: '%phpcs.ignore_patterns%'
-            exclude: '%phpcs.exclude%'
             triggered_by: '%phpcs.triggered_by%'
         phplint:
             exclude: '%phplint.exclude%'

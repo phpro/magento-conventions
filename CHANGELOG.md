@@ -1,4 +1,19 @@
 # Changelog
+## [0.4.2]
+### Added
+- Added `treatPhpDocTypesAsCertain: false` to the PHPStan config
+- Added `configs/phpcs.xml` ruleset with the excluded sniffs and ignored paths (now also `*/Test/*`)
+- Added `excludePaths` to the PHPStan config
+
+### Changed
+- Raised the default PHPStan level from 5 to 9 and moved it to `configs/phpstan.neon`
+- `phpcs.standard` now points to `configs/phpcs.xml`
+- Raised the default `clover_coverage.minimum_level` from 0 to 20
+- Moved the PHPStan ignored paths to `excludePaths` in `configs/phpstan.neon` (now also `*/app/bootstrap.php` and `*/.php-cs-fixer.php`)
+
+### Removed
+- Removed the `phpstan.level`, `phpstan.ignore_patterns`, `phpcs.exclude`, `phpcs.ignore_patterns`, `phpcs.whitelist_patterns`, `phpcsfixer.allow_risky`, `phpcsfixer.rules` and `phpcsfixer.using_cache` parameters; these settings live in the files in `configs/`. Projects that set these parameters must move them to their own config files
+
 ## [0.4.1]
 ### Fixed
 - Fixed php-cs-fixer config to only search in existing directories
