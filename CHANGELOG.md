@@ -5,6 +5,7 @@
 - The package now requires `ext-json`, `ext-simplexml` and `ext-tokenizer`, maps `Phpro\MagentoConventions\` to `src/`, and keeps `tests/` and `phpunit.xml.dist` out of the dist archive
 - Added `configs/architecture.neon` and `configs/architecture-phpat.neon`, opt-in PHPStan configs that register nothing yet and are not included by any shipped config
 - Added a `suggest` and a `conflict` entry for `phpat/phpat`, which only allows 0.12.5 up to 0.13
+- A `core-preference` finding is skipped when the class docblock of the replacement class has a `@preference-reason` tag with a reason, the same way `@around-reason` documents an around plugin
 
 ## [0.4.2]
 ### Added

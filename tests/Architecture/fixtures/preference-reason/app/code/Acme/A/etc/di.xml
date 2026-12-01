@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<config>
+<preference for="Magento\Catalog\Model\Product" type="Acme\A\Model\Tagged"/>
+<preference for="Magento\Catalog\Model\Category" type="Acme\A\Model\TaggedWithAttribute"/>
+<preference for="Magento\Customer\Model\Customer" type="Acme\A\Model\Untagged"/>
+<preference for="Magento\Sales\Model\Order" type="Acme\A\Model\EmptyReason"/>
+<preference for="Magento\Quote\Model\Quote" type="Acme\A\Model\MethodTag"/>
+<preference for="Magento\Cms\Model\Page" type="Acme\A\Model\Missing"/>
+<preference for="Magento\Store\Model\Store" type="Acme\A\Model\FileTag"/>
+<preference for="Magento\Theme\Model\Theme" type="Acme\A\Model\TaggedWithNestedAttribute"/>
+</config>

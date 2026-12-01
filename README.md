@@ -172,7 +172,7 @@ The scanner reports these findings, each as a key such as `legacy-setup:app/code
 - `legacy-setup`: an `InstallSchema`, `UpgradeSchema`, `InstallData` or `UpgradeData` class instead of a setup patch
 - `sql-in-plugin-observer`: database access inside a plugin or an observer
 - `around-reason`: an around plugin method whose docblock has no `@around-reason` tag with a reason
-- `core-preference`: a DI preference that rewrites a concrete `Magento\` class instead of an interface
+- `core-preference`: a DI preference that rewrites a concrete `Magento\` class instead of an interface, unless the docblock of the replacement class has a `@preference-reason` tag with a reason
 - `cycle`: a dependency cycle between modules
 
 ### PHPStan configs for architecture rules

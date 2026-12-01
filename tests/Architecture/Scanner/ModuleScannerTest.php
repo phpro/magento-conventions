@@ -55,6 +55,20 @@ final class ModuleScannerTest extends TestCase
         );
     }
 
+    public function testPreferenceReasonOnlyCountsInTheClassDocblockWithAReason(): void
+    {
+        self::assertSame(
+            [
+                'core-preference:app/code/Acme/A/etc/di.xml:Magento\Cms\Model\Page',
+                'core-preference:app/code/Acme/A/etc/di.xml:Magento\Customer\Model\Customer',
+                'core-preference:app/code/Acme/A/etc/di.xml:Magento\Quote\Model\Quote',
+                'core-preference:app/code/Acme/A/etc/di.xml:Magento\Sales\Model\Order',
+                'core-preference:app/code/Acme/A/etc/di.xml:Magento\Store\Model\Store',
+            ],
+            $this->scan('preference-reason')
+        );
+    }
+
     public function testAroundPluginWithoutReason(): void
     {
         self::assertSame(

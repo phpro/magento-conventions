@@ -246,7 +246,8 @@ final class ModuleScanner
             if (!str_starts_with($for, 'Magento\\') || str_ends_with($for, 'Interface')) {
                 continue;
             }
-            if ($this->interceptsConstructor($type)) {
+            $source = $this->preferenceSource($type);
+            if ($source !== null && ($this->interceptsConstructor($source) || $this->hasPreferenceReason($source))) {
                 continue;
             }
             $found[] = $for;
@@ -255,22 +256,46 @@ final class ModuleScanner
         return $found;
     }
 
-    private function interceptsConstructor(string $type): bool
+    /** @return string|null the source of the preference type, when it lives in a scanned module */
+    private function preferenceSource(string $type): ?string
     {
         $parts = explode('\\', $type);
         $module = $this->modules[($parts[0] ?? '') . '\\' . ($parts[1] ?? '')] ?? null;
         if ($module === null) {
-            return false;
+            return null;
         }
         $file = $module['dir'] . '/' . implode('/', array_slice($parts, 2)) . '.php';
         if (!is_file($file)) {
-            return false;
+            return null;
         }
-        $code = $this->stripComments((string) file_get_contents($file));
+
+        return (string) file_get_contents($file);
+    }
+
+    private function interceptsConstructor(string $source): bool
+    {
+        $code = $this->stripComments($source);
 
         preg_match_all('/function\s+(\w+)\s*\(/', $code, $methods);
 
         return (bool) preg_match('/\bextends\b/', $code) && $methods[1] === ['__construct'];
+    }
+
+    /** Only the docblock directly above the class declaration counts, so a tag on a method or the file does not. */
+    private function hasPreferenceReason(string $source): bool
+    {
+        preg_match_all(
+            '/(\/\*\*(?:(?!\*\/).)*\*\/)\s*(?:#\[(?:[^\[\]]|\[[^\]]*\])*\]\s*)*(?:(?:final|abstract|readonly)\s+)*class\s+\w+/s',
+            $source,
+            $matches
+        );
+        foreach ($matches[1] as $docblock) {
+            if (preg_match('/@preference-reason[ \t]+[^\s*]/', $docblock)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
