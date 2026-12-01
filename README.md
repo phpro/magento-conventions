@@ -164,7 +164,7 @@ Make sure you create a `phpunit.xml` file in your project root.
 
 ## Architecture checks
 
-The package ships an abstract PHPUnit test case that scans the modules of a project for architecture violations. It does nothing until a project extends it, because PHPUnit only collects the directories named in the project's `phpunit.xml`.
+The package ships a PHPUnit test, `Phpro\MagentoConventions\Architecture\Test\ArchitectureTest`, that scans the modules of a project for architecture violations. Any violation fails the test, so a project fixes them when it installs the check. It does nothing until a project collects the test's folder in its `phpunit.xml`.
 
 The scanner reports these findings, each as a key such as `legacy-setup:app/code/Acme/A/Setup/InstallData.php`:
 
@@ -182,16 +182,30 @@ The scanner reports these findings, each as a key such as `legacy-setup:app/code
 ### Installing the architecture checks
 
 1. Require the package: `composer require --dev phpro/magento-conventions`. Allow the two Composer plugins it needs in the root `composer.json`: `phpro/grumphp-shim` and `dealerdirect/phpcodesniffer-composer-installer`. The package's own `allow-plugins` does not apply to the project.
-2. Create the folder `{code root}/{Vendor}/Architecture/Test/Unit/` in a vendor whose `Test/` directories your `phpunit.xml` already collects. It has no `registration.php`, so Magento never loads it as a module.
-3. Copy the two templates from `vendor/phpro/magento-conventions/resources/architecture/` into that folder, without the `.dist` suffix: `ArchitectureTest.php.dist` becomes `ArchitectureTest.php` and `architecture-config.php.dist` becomes `architecture-config.php`. Replace `{{VENDOR}}` with the vendor namespace and `{{VENDORS}}` with the quoted vendor prefixes to scan, for example `'Acme', 'Other'`. The test fails if `vendors` is empty, lists `Magento`, or matches no module, so a mistyped prefix cannot pass unnoticed.
-4. Run only that test: `vendor/bin/phpunit --no-coverage {path}/ArchitectureTest.php`. The flag keeps a project whose `phpunit.xml` writes coverage reports from generating them for this one test. The failure message lists today's violations as `'key',` lines. Paste them into `allowlist`, run it again and expect green.
-5. Prove the test bites: add a throwaway violation such as a `Setup/InstallData.php` in one of your modules, confirm the test fails, then remove it.
+2. Collect the package's test folder in the `phpunit.xml` of the project, next to the project's own test directories: `<directory>vendor/phpro/magento-conventions/src/Architecture/Test</directory>`. The test checks the root package of Composer, which is the project, so phpunit can run from any directory.
+3. Run only that test: `vendor/bin/phpunit --no-coverage vendor/phpro/magento-conventions/src/Architecture/Test`. The flag keeps a project whose `phpunit.xml` writes coverage reports from generating them for this one test. The failure lists every violation as a key. Fix them, run it again and expect green.
+4. Prove the test bites: add a throwaway violation such as a `Setup/InstallData.php` in one of your modules, confirm the test fails, then remove it.
 
-`vendors` lists the vendor prefixes to scan. `allowlist` holds the violations that existed at install time. The test fails on any new violation and on any entry that no longer occurs, so the list can only shrink. The scanner also fails with an exception when a `module.xml` or `di.xml` does not parse, because skipping it would hide every finding in it. `root` is optional: set it to the project root when the root `composer.json` has `"type": "magento2-module"`, otherwise the test cannot find the root.
+The vendors to scan are deduced: every folder under the code roots of the project that holds at least one module, except `Magento`. The code roots come from the autoload section of the project `composer.json`, with `app/code` as the fallback. The test fails when it finds no vendor, which usually means the project root is not the one you expect. Set `MAGENTO_CONVENTIONS_ARCHITECTURE_ROOT` then. It also fails with an exception when a `module.xml` or `di.xml` does not parse, because skipping it would hide every finding in it.
+
+Optional environment variables go in the `<php>` section of `phpunit.xml`:
+
+```xml
+<php>
+    <env name="MAGENTO_CONVENTIONS_ARCHITECTURE_VENDORS" value="Acme,Other"/>
+    <env name="MAGENTO_CONVENTIONS_ARCHITECTURE_REPORT_ONLY" value="1"/>
+</php>
+```
+
+- `MAGENTO_CONVENTIONS_ARCHITECTURE_VENDORS` names the vendors to scan instead of the deduced ones, comma separated. Use it when third-party vendors sit in the code root, because they are scanned too otherwise. The test fails when a named vendor matches no module, so a mistyped name cannot pass unnoticed, and `Magento` is refused in any case.
+- `MAGENTO_CONVENTIONS_ARCHITECTURE_ROOT` is the project root, for a layout where the root package of Composer is not the project.
+- `MAGENTO_CONVENTIONS_ARCHITECTURE_REPORT_ONLY` lists the violations on stderr and skips the test instead of failing. Use it for a project that cannot fix them all at once, and remove it when they are fixed. Nothing enforces the rules while it is set. Only `1` and `true` switch it on, any other value keeps enforcement on. A `phpunit.xml` with `failOnSkipped="true"` turns the skip back into a failure.
+
+A variable that is already set in the shell or in CI wins over the value in `phpunit.xml`, unless the `<env>` element has `force="true"`. A CI that exports `MAGENTO_CONVENTIONS_ARCHITECTURE_REPORT_ONLY=1` therefore switches the mode on for every project that runs it.
 
 ### Upgrading
 
-While the package is on 0.x, a caret constraint such as `^0.4` pins the minor version. A minor bump can add findings, so bump the constraint on purpose and update the allowlist in the same pull request. Read the CHANGELOG entries of every release between your version and the new one.
+While the package is on 0.x, a caret constraint such as `^0.4` pins the minor version. A minor bump can add findings, so bump the constraint on purpose and fix the new findings in the same pull request. Read the CHANGELOG entries of every release between your version and the new one.
 
 For any version:
 
@@ -205,4 +219,4 @@ From 0.4.2:
 
 From 0.4.3:
 
-- Add the architecture test as described above and record the allowlist.
+- Collect the architecture test in `phpunit.xml` as described above and fix the violations it lists. A project that cannot fix them yet sets the report only variable until it can.

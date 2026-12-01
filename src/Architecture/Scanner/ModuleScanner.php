@@ -7,7 +7,7 @@ namespace Phpro\MagentoConventions\Architecture\Scanner;
  * Scans project modules for the [arch] rules in magento-php and magento-di. The code roots come from the
  * autoload section of the composer.json in the project root.
  *
- * @internal Use ArchitectureTestCase, only its config keys are public API.
+ * @internal Use ArchitectureTest, only its environment variables are public API.
  */
 final class ModuleScanner
 {

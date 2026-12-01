@@ -46,4 +46,31 @@ final class CodeRootsTest extends TestCase
     {
         self::assertSame([], $this->dirs('layout-psr4', ['Other']));
     }
+
+    /** @return list<string> */
+    private function detected(string $fixture): array
+    {
+        return CodeRoots::detectVendors(__DIR__ . '/../fixtures/' . $fixture);
+    }
+
+    public function testDetectsVendorsFromTheFallbackCodeRoot(): void
+    {
+        self::assertSame(['Acme'], $this->detected('clean'));
+    }
+
+    public function testDetectionSkipsMagentoFoldersWithoutModulesAndHiddenFolders(): void
+    {
+        self::assertSame(['Acme'], $this->detected('vendors-mixed'));
+    }
+
+    public function testDetectionReadsPsr4PrefixesAndSkipsGeneratedCode(): void
+    {
+        self::assertSame(['Acme'], $this->detected('layout-psr4'));
+        self::assertSame(['Acme'], $this->detected('layout-psr0'));
+    }
+
+    public function testDetectionOnAFolderWithoutCodeFindsNothing(): void
+    {
+        self::assertSame([], CodeRoots::detectVendors(__DIR__));
+    }
 }

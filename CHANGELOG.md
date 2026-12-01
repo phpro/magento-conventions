@@ -1,7 +1,7 @@
 # Changelog
 ## [0.4.3]
 ### Added
-- Added the architecture test case `Phpro\MagentoConventions\Architecture\Test\ArchitectureTestCase` and its module scanner. It is opt-in: it adds no findings for projects that do not extend it
+- Added the architecture test `Phpro\MagentoConventions\Architecture\Test\ArchitectureTest` and its module scanner. It is opt-in: it adds no findings for projects that do not collect `vendor/phpro/magento-conventions/src/Architecture/Test` in their `phpunit.xml`. Any violation fails the test. The environment variables `MAGENTO_CONVENTIONS_ARCHITECTURE_VENDORS`, `MAGENTO_CONVENTIONS_ARCHITECTURE_ROOT` and `MAGENTO_CONVENTIONS_ARCHITECTURE_REPORT_ONLY` set the vendors, the project root and a mode that lists the violations on stderr without failing
 - The package now requires `ext-json`, `ext-simplexml` and `ext-tokenizer`, maps `Phpro\MagentoConventions\` to `src/`, and keeps `tests/` and `phpunit.xml.dist` out of the dist archive
 - Added `configs/architecture.neon` and `configs/architecture-phpat.neon`, opt-in PHPStan configs that register nothing yet and are not included by any shipped config
 - Added a `suggest` and a `conflict` entry for `phpat/phpat`, which only allows 0.12.5 up to 0.13

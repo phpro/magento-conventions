@@ -45,6 +45,50 @@ final class CodeRoots
         return array_values(array_unique($directories));
     }
 
+    /**
+     * Vendors are the folders directly under the code roots that hold at least one module. Magento and hidden
+     * folders are skipped. A project that copies third-party vendors into its code root names its own through
+     * the environment variable instead.
+     *
+     * @return list<string> sorted vendor names
+     */
+    public static function detectVendors(string $projectRoot): array
+    {
+        $autoload = self::autoload($projectRoot);
+
+        $candidates = [];
+        foreach ($autoload['psr-4'] ?? [] as $prefix => $paths) {
+            if (preg_match('/^(\w+)\\\\$/', (string) $prefix, $match)) {
+                $candidates[] = $match[1];
+            }
+        }
+        $psr0Roots = self::paths($autoload['psr-0'][''] ?? []);
+        if (($autoload['psr-4'] ?? []) === [] && $psr0Roots === []) {
+            $psr0Roots = [self::FALLBACK];
+        }
+        foreach ($psr0Roots as $root) {
+            foreach (glob($projectRoot . '/' . $root . '/*', GLOB_ONLYDIR) ?: [] as $dir) {
+                $candidates[] = basename($dir);
+            }
+        }
+
+        $vendors = [];
+        foreach (array_unique($candidates) as $vendor) {
+            if ($vendor === 'Magento' || str_starts_with($vendor, '.')) {
+                continue;
+            }
+            foreach (self::vendorDirectories($projectRoot, [$vendor]) as $dir) {
+                if (glob($dir . '/*/etc/module.xml')) {
+                    $vendors[] = $vendor;
+                    break;
+                }
+            }
+        }
+        sort($vendors);
+
+        return $vendors;
+    }
+
     /** @return array<string, mixed> */
     private static function autoload(string $projectRoot): array
     {
