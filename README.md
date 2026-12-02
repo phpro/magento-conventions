@@ -161,3 +161,62 @@ Make sure you create a `phpunit.xml` file in your project root.
 | **securitychecker_composeraudit.run_always**  | true     |                                              |
 | **securitychecker_composeraudit.working_dir** | null     |                                              |
 | **securitychecker_composeraudit.abandoned**   | ignore   | Ignore abandoned packages, Magento uses some |
+
+## Architecture checks
+
+The package ships a PHPUnit test, `Phpro\MagentoConventions\Architecture\Test\ArchitectureTest`, that scans the modules of a project for architecture violations. Any violation fails the test, so a project fixes them when it installs the check. It does nothing until a project collects the test's folder in its `phpunit.xml`.
+
+The scanner reports these findings, each as a key such as `legacy-setup:app/code/Acme/A/Setup/InstallData.php`:
+
+- `missing-sequence`: a module uses another module's classes without listing it in its `module.xml` sequence
+- `legacy-setup`: an `InstallSchema`, `UpgradeSchema`, `InstallData` or `UpgradeData` class instead of a setup patch
+- `sql-in-plugin-observer`: database access inside a plugin or an observer
+- `around-reason`: an around plugin method whose docblock has no `@around-reason` tag with a reason
+- `core-preference`: a DI preference that rewrites a concrete `Magento\` class instead of an interface, unless the docblock of the replacement class has a `@preference-reason` tag with a reason
+- `cycle`: a dependency cycle between modules
+
+### PHPStan configs for architecture rules
+
+`configs/architecture.neon` and `configs/architecture-phpat.neon` exist for rules that run in PHPStan. They register nothing yet, so including them changes no result, and neither file is included by `configs/phpstan.neon` or by `grumphp-convention.yml`. A project that writes PHPStan architecture rules includes them from its own `phpstan.neon`. phpat tests also need `phpat/phpat` (`suggest`, 0.12.5 up to 0.13) and PHPStan 2.1 or newer, which `composer.json` cannot enforce because the package still allows PHPStan 1.12. Include `vendor/phpat/phpat/extension.neon` yourself only when `phpstan/extension-installer` is not installed. With the installer present, PHPStan reports the file as included twice and exits with an error.
+
+### Installing the architecture checks
+
+1. Require the package: `composer require --dev phpro/magento-conventions`. Allow the two Composer plugins it needs in the root `composer.json`: `phpro/grumphp-shim` and `dealerdirect/phpcodesniffer-composer-installer`. The package's own `allow-plugins` does not apply to the project.
+2. Collect the package's test folder in the `phpunit.xml` of the project, next to the project's own test directories: `<directory>vendor/phpro/magento-conventions/src/Architecture/Test</directory>`. The test checks the root package of Composer, which is the project, so phpunit can run from any directory.
+3. Run only that test: `vendor/bin/phpunit --no-coverage vendor/phpro/magento-conventions/src/Architecture/Test`. The flag keeps a project whose `phpunit.xml` writes coverage reports from generating them for this one test. The failure lists every violation as a key. Fix them, run it again and expect green.
+4. Prove the test bites: add a throwaway violation such as a `Setup/InstallData.php` in one of your modules, confirm the test fails, then remove it.
+
+The vendors to scan are deduced: every folder under the code roots of the project that holds at least one module, except `Magento`. The code roots come from the autoload section of the project `composer.json`, with `app/code` as the fallback. The test fails when it finds no vendor, which usually means the project root is not the one you expect. Set `MAGENTO_CONVENTIONS_ARCHITECTURE_ROOT` then. It also fails with an exception when a `module.xml` or `di.xml` does not parse, because skipping it would hide every finding in it.
+
+Optional environment variables go in the `<php>` section of `phpunit.xml`:
+
+```xml
+<php>
+    <env name="MAGENTO_CONVENTIONS_ARCHITECTURE_VENDORS" value="Acme,Other"/>
+    <env name="MAGENTO_CONVENTIONS_ARCHITECTURE_REPORT_ONLY" value="1"/>
+</php>
+```
+
+- `MAGENTO_CONVENTIONS_ARCHITECTURE_VENDORS` names the vendors to scan instead of the deduced ones, comma separated. Use it when third-party vendors sit in the code root, because they are scanned too otherwise. The test fails when a named vendor matches no module, so a mistyped name cannot pass unnoticed, and `Magento` is refused in any case.
+- `MAGENTO_CONVENTIONS_ARCHITECTURE_ROOT` is the project root, for a layout where the root package of Composer is not the project.
+- `MAGENTO_CONVENTIONS_ARCHITECTURE_REPORT_ONLY` lists the violations on stderr and skips the test instead of failing. Use it for a project that cannot fix them all at once, and remove it when they are fixed. Nothing enforces the rules while it is set. Only `1` and `true` switch it on, any other value keeps enforcement on. A `phpunit.xml` with `failOnSkipped="true"` turns the skip back into a failure.
+
+A variable that is already set in the shell or in CI wins over the value in `phpunit.xml`, unless the `<env>` element has `force="true"`. A CI that exports `MAGENTO_CONVENTIONS_ARCHITECTURE_REPORT_ONLY=1` therefore switches the mode on for every project that runs it.
+
+### Upgrading
+
+While the package is on 0.x, a caret constraint such as `^0.4` pins the minor version. A minor bump can add findings, so bump the constraint on purpose and fix the new findings in the same pull request. Read the CHANGELOG entries of every release between your version and the new one.
+
+For any version:
+
+- The `imports` line in the project's `grumphp.yml` must point at `vendor/phpro/magento-conventions/grumphp-convention.yml`. Until it does, the Composer hook prints "GrumPHP can not sniff your commits".
+- Read the resolve output before you accept the update. The package allows `phpunit/phpunit` `^9 || ^10 || ^11` and `phpstan/phpstan` `^1.12 || ^2.0`, so an update can move a project from PHPUnit 9 to 11 and from PHPStan 1 to 2. Pin the version you want with a direct `require-dev` entry.
+- Run every grumphp task your pipeline names before and after the update and compare the output. Check that each of them exists in `grumphp-convention.yml`: the package has no `phpmd` task.
+
+From 0.4.2:
+
+- The grumphp parameters `phpstan.level`, `phpstan.ignore_patterns`, `phpcs.exclude`, `phpcs.ignore_patterns`, `phpcs.whitelist_patterns`, `phpcsfixer.allow_risky`, `phpcsfixer.rules` and `phpcsfixer.using_cache` are no longer read. Move the ones your `grumphp.yml` sets into a project `phpstan.neon` that includes `vendor/phpro/magento-conventions/configs/phpstan.neon` and into a phpcs ruleset. Also set `phpstan.configuration: phpstan.neon` in `grumphp.yml`, and remove a `phpcs.standard` that names a plain standard such as `[ Magento2 ]`: that parameter is still read, so it bypasses the package's ruleset. Without the migration, a project on level 1 moves to the default level 9 and its phpcs run changes. On a real webshop, an unmigrated bump to 0.4.2 made the grumphp `phpstan` task fail with at least 1000 errors and the `phpcs` task report problems in hundreds of files, and after the migration both tasks passed with the same output as before.
+
+From 0.4.3:
+
+- Collect the architecture test in `phpunit.xml` as described above and fix the violations it lists. A project that cannot fix them yet sets the report only variable until it can.
