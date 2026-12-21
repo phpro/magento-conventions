@@ -1,7 +1,13 @@
 <?php
 
+$directories = array_filter(['./app/code', './src'], 'is_dir');
+if ([] === $directories) {
+    $directories = ['.'];
+}
+
 $finder = PhpCsFixer\Finder::create()
-    ->in(array_filter(['./app/code', './src'], 'is_dir'))
+    ->in($directories)
+    ->exclude('vendor')
     ->name(['*.php', '*.phtml']);
 
 return (new PhpCsFixer\Config())
