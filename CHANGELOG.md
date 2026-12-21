@@ -6,6 +6,7 @@
 - Added `configs/architecture.neon` and `configs/architecture-phpat.neon`, opt-in PHPStan configs that register nothing yet and are not included by any shipped config
 - Added a `suggest` and a `conflict` entry for `phpat/phpat`, which only allows 0.12.5 up to 0.13
 - A `core-preference` finding is skipped when the class docblock of the replacement class has a `@preference-reason` tag with a reason, the same way `@around-reason` documents an around plugin
+- Added `configs/performance.neon`, an opt-in PHPStan config with the rule `Phpro\MagentoConventions\Performance\LoadInLoopRule` (identifier `phpro.loadInLoop`). It reports a model `load()`, a repository `get()`, `getById()` or `getList()`, and a collection `load()` or `getItems()` inside a `foreach`, `for`, `while` or `do` body. It adds no findings for projects that do not include the file
 
 ## [0.4.2]
 ### Added

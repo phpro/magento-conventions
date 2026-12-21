@@ -162,6 +162,28 @@ Make sure you create a `phpunit.xml` file in your project root.
 | **securitychecker_composeraudit.working_dir** | null     |                                              |
 | **securitychecker_composeraudit.abandoned**   | ignore   | Ignore abandoned packages, Magento uses some |
 
+## Performance rules
+
+`configs/performance.neon` registers `Phpro\MagentoConventions\Performance\LoadInLoopRule`, which reports a database read inside a loop. It is opt-in: `configs/phpstan.neon` and `grumphp-convention.yml` do not include it, so a project that updates gets no new findings until it includes the file from its own `phpstan.neon`:
+
+```neon
+includes:
+    - vendor/phpro/magento-conventions/configs/phpstan.neon
+    - vendor/phpro/magento-conventions/configs/performance.neon
+```
+
+The rule reports these calls inside the body of a `foreach`, `for`, `while` or `do`, with the identifier `phpro.loadInLoop`:
+
+- `load()` on a `Magento\Framework\Model\AbstractModel`
+- `get()`, `getById()` or `getList()` on a class or interface whose name, or the name of a parent class or interface, ends in `Repository` or `RepositoryInterface`
+- `load()` or `getItems()` on a `Magento\Framework\Data\Collection`
+
+The fix is to collect the ids and fetch the set once before the loop. The rule needs the Magento classes to resolve the receiver type, so PHPStan has to run with the project's autoloader. Know its limits before you rely on it:
+
+- A call inside a closure or an arrow function is not reported, even when the closure is called in the loop, because the rule cannot tell how often it runs. Callbacks of `array_map` and the like are not loops for the rule either.
+- A call in the condition of the loop itself, such as `while ($collection->load())`, is not reported. A call in the expression of a `foreach` is not reported unless that `foreach` is nested in another loop.
+- A `do` or `while` loop that pages through a collection with `setCurPage()` and `load()` is reported although it is bounded. Suppress it with `// @phpstan-ignore phpro.loadInLoop (bounded: pages through the collection)`, with the reason in the brackets.
+
 ## Architecture checks
 
 The package ships a PHPUnit test, `Phpro\MagentoConventions\Architecture\Test\ArchitectureTest`, that scans the modules of a project for architecture violations. Any violation fails the test, so a project fixes them when it installs the check. It does nothing until a project collects the test's folder in its `phpunit.xml`.

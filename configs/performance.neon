@@ -1,0 +1,5 @@
+services:
+    -
+        class: Phpro\MagentoConventions\Performance\LoadInLoopRule
+        tags:
+            - phpstan.rules.rule
