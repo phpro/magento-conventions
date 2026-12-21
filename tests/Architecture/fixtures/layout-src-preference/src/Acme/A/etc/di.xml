@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<config><preference for="Magento\Catalog\Model\Product" type="Acme\A\Model\Product"/></config>

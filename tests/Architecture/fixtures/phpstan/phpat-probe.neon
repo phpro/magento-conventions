@@ -1,0 +1,5 @@
+services:
+    -
+        class: Phpro\MagentoConventions\Tests\Architecture\fixtures\phpstan\Phpat\ControllerMustNotUseRepositories
+        tags:
+            - phpat.test
